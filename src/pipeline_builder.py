@@ -17,7 +17,8 @@ from transformers import (
     ContinuousTransformer,
     OrdinalEncoderTransformer,
     OneHotEncoderTransformer,
-    FeatureEngineeringTransformer
+    FeatureEngineeringTransformer,
+    ScorecardFrameTransformer,
 )
 
 
@@ -41,6 +42,27 @@ def build_preprocessing_pipeline():
         ('continuous_transformer', ContinuousTransformer()),
         ('ordinal_encoder', OrdinalEncoderTransformer()),
         ('onehot_encoder', OneHotEncoderTransformer()),
+    ])
+
+
+def build_scorecard_preprocessing_pipeline():
+    """
+    Preprocessing for the OptBinning scorecard challenger.
+
+    Uses the same application-time columns, imputation, ratio features, categorical
+    labels and log transforms as the XGBoost PD pipeline. One-hot encoding is skipped
+    so BinningProcess can bin the original numeric and categorical variables.
+    Fitted on the training split only.
+    """
+    return Pipeline([
+        ('selector', DataSelector()),
+        ('imputer', MedianImputerTransformer()),
+        ('feature_engineering', FeatureEngineeringTransformer()),
+        ('dtype_setter', DtypeSetter()),
+        ('categorical_creator', CategoricalCreator()),
+        ('continuous_transformer', ContinuousTransformer()),
+        ('ordinal_encoder', OrdinalEncoderTransformer()),
+        ('scorecard_frame', ScorecardFrameTransformer()),
     ])
 
 

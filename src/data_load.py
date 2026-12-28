@@ -2,6 +2,22 @@ from prefect import task
 import pandas as pd
 import numpy as np
 
+
+def detect_csv_separator(path: str) -> str:
+    """
+    Bondora public dumps have used both ';' and ',' as separators. The original
+    pipeline expected ';'; the current public LoanData.csv is comma-separated.
+    """
+    with open(path, encoding="utf-8", errors="replace") as handle:
+        header = handle.readline()
+    return ";" if header.count(";") > header.count(",") else ","
+
+
+def read_raw_loan_data(path: str) -> pd.DataFrame:
+    """Load the raw Bondora loan file, detecting ';' vs ',' from the header."""
+    return pd.read_csv(path, sep=detect_csv_separator(path), low_memory=False)
+
+
 @task
 def select_columns(df: pd.DataFrame) -> pd.DataFrame:
     """

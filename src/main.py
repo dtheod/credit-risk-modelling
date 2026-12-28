@@ -6,7 +6,7 @@ uv run src/main.py
 
 from prefect import flow
 import mlflow
-from data_load import data_preprocessing_lgd
+from data_load import data_preprocessing_lgd, read_raw_loan_data
 from data_processing import (
     create_pd12_target,
     clean_data,
@@ -32,9 +32,17 @@ from sklearn.pipeline import Pipeline
 
 from pipeline_builder import (
     build_preprocessing_pipeline,
+    build_scorecard_preprocessing_pipeline,
     save_pipeline,
     load_pipeline
 )
+from scorecard import (
+    export_scorecard_points_table,
+    save_scorecard_artifact,
+    train_pd_scorecard,
+    write_pd_comparison,
+)
+import json
 
 
 DATE = datetime.today().strftime("%Y-%m-%d %H:%M")
@@ -51,7 +59,7 @@ def pd_training_evaluation_pipeline(config: DictConfig) -> pd.DataFrame:
     # Creating the target variable and saving the processed data for prediction 
     # using raw form and using pipeline
     data_processed = (
-        pd.read_csv(config.data.raw_data, sep = ";")
+        read_raw_loan_data(config.data.raw_data)
         .pipe(clean_data)
         .pipe(create_pd12_target)    
     )
@@ -97,6 +105,58 @@ def pd_training_evaluation_pipeline(config: DictConfig) -> pd.DataFrame:
     return None
 
 
+@flow(flow_run_name=f"PD scorecard challenger run on {DATE}", log_prints=True)
+def pd_scorecard_pipeline(config: DictConfig) -> pd.DataFrame:
+    """
+    Train the OptBinning scorecard PD challenger on the same application-time
+    features and out-of-time split as the XGBoost PD model.
+    """
+    mlflow.set_tracking_uri("sqlite:///mlflow.db")
+    mlflow.set_experiment("pd_model_experiment")
+
+    data_processed = (
+        read_raw_loan_data(config.data.raw_data)
+        .pipe(clean_data)
+        .pipe(create_pd12_target)
+    )
+    data_processed.to_csv(config.project.data.processed, index=False)
+
+    train_raw, test_raw = out_of_time_split(data_processed, "LoanDate")
+
+    preprocessor = build_scorecard_preprocessing_pipeline()
+    train_data = preprocessor.fit_transform(train_raw)
+    test_data = preprocessor.transform(test_raw)
+    train_target = train_raw["DefaultTarget_12m"].reset_index(drop=True)
+    test_target = test_raw["DefaultTarget_12m"].reset_index(drop=True)
+
+    with mlflow.start_run(run_name="pd_scorecard_run", tags={"model": "optbinning_scorecard"}):
+        scorecard = train_pd_scorecard(train_data, train_target)
+        y_proba = scorecard.predict_proba(test_data)[:, 1]
+        scorecard_metrics = evaluate_pd_model(
+            test_target,
+            y_proba,
+            test_raw["Country"].reset_index(drop=True),
+            metrics_path=config.artifacts.pd_scorecard_metrics,
+            plot_path=config.artifacts.pd_scorecard_evaluation_plot,
+        )
+
+    export_scorecard_points_table(scorecard, config.artifacts.pd_scorecard_points)
+    save_scorecard_artifact(preprocessor, scorecard, config.artifacts.pd_scorecard_model)
+
+    xgb_metrics_path = config.artifacts.pd_metrics
+    if os.path.exists(xgb_metrics_path):
+        with open(xgb_metrics_path) as handle:
+            xgb_metrics = json.load(handle)
+        write_pd_comparison(
+            xgb_metrics,
+            scorecard_metrics,
+            config.artifacts.pd_model_comparison,
+            xgboost_source=xgb_metrics_path,
+        )
+
+    return None
+
+
 @flow(flow_run_name=f"ML Inference pipeline run on {DATE}", log_prints=True)
 def pd_inference_pipeline(config: DictConfig) -> pd.DataFrame:
     """
@@ -115,7 +175,7 @@ def lgd_training_evaluation_pipeline(config: DictConfig) -> pd.DataFrame:
     mlflow.set_experiment("lgd_model_experiment")
 
     features = (
-        pd.read_csv(config.data.raw_data, sep = ";")
+        read_raw_loan_data(config.data.raw_data)
         .pipe(data_preprocessing_lgd)
         .pipe(feature_engineering_lgd)
     )
@@ -156,6 +216,8 @@ def main(config: DictConfig) -> None:
     elif config.project.name == "pd_model":
         if config.project.pipeline == "training":
             pd_training_evaluation_pipeline(config)
+        elif config.project.pipeline == "scorecard":
+            pd_scorecard_pipeline(config)
         elif config.project.pipeline == "inference":
             pd_inference_pipeline(config)
         else:
