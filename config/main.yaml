@@ -13,4 +13,9 @@ artifacts:
   catboost_regression_model: ./models/catboost_regression_model.joblib
   pd_metrics: ./models/metrics/pd_metrics.json
   pd_evaluation_plot: ./presentation/pd_evaluation.png
+  pd_scorecard_metrics: ./models/metrics/pd_scorecard_metrics.json
+  pd_scorecard_evaluation_plot: ./presentation/pd_scorecard_evaluation.png
+  pd_scorecard_points: ./models/metrics/pd_scorecard_points.csv
+  pd_scorecard_model: ./models/pd_scorecard.joblib
+  pd_model_comparison: ./models/metrics/pd_model_comparison.json
   lgd_metrics: ./models/metrics/lgd_metrics.json

@@ -1,0 +1,15 @@
+{
+  "test_roc_auc": 0.6726,
+  "test_gini": 0.3452,
+  "test_ks": 0.249,
+  "test_brier": 0.0891,
+  "test_default_rate": 0.1026,
+  "test_mean_predicted_pd": 0.122,
+  "test_n": 32038,
+  "test_roc_auc_by_country": {
+    "EE": 0.6522,
+    "ES": 0.6489,
+    "FI": 0.6793,
+    "NL": 0.6436
+  }
+}

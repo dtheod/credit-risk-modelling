@@ -148,3 +148,27 @@ class OneHotEncoderTransformer(BaseEstimator, TransformerMixin):
             columns=self.encoder_.get_feature_names_out(),
         )
         return pd.concat([X[self.non_categorical_cols_].reset_index(drop=True), encoded_df], axis=1)
+
+
+class ScorecardFrameTransformer(BaseEstimator, TransformerMixin):
+    """
+    Drops identifiers and casts categorical columns to string so OptBinning can bin them.
+    """
+
+    def fit(self, X, y=None):
+        frame = X.drop(columns=["LoanId"], errors="ignore")
+        self.feature_names_ = frame.columns.tolist()
+        self.categorical_cols_ = frame.select_dtypes(
+            include=["category", "object", "string"]
+        ).columns.tolist()
+        return self
+
+    def transform(self, X, y=None):
+        frame = X.drop(columns=["LoanId"], errors="ignore").copy()
+        missing = [c for c in self.feature_names_ if c not in frame.columns]
+        if missing:
+            raise ValueError(f"Scorecard features missing at transform time: {missing}")
+        frame = frame[self.feature_names_]
+        for col in self.categorical_cols_:
+            frame[col] = frame[col].astype("string").fillna("Missing")
+        return frame.reset_index(drop=True)

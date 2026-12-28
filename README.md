@@ -25,6 +25,21 @@ The 5-fold cross-validated AUC within the training period is 0.792. The gap to 0
 
 ![PD evaluation](presentation/pd_evaluation.png)
 
+**PD challenger (OptBinning scorecard)**
+
+The scorecard uses the same application-time features and the same out-of-time split as XGBoost. Categorical variables are binned directly rather than one-hot encoded. Numeric variables with a known risk direction use monotonic binning trends.
+
+The public Bondora dump used for the challenger run has snapshot date 2024-08-21, so the latest-10% test window is 2023-03-24 to 2023-08-22 (`n = 32,038`, default rate 10.3%). That is a later window than the headline XGBoost numbers above. Both models were therefore scored on this same split:
+
+| Model | ROC AUC | Gini | KS | Brier | Mean predicted PD |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| XGBoost (same split) | 0.6726 | 0.3452 | 0.2490 | 0.0891 | 12.2% |
+| Scorecard | 0.5782 | 0.1563 | 0.1185 | 0.0939 | 12.7% |
+
+Within-country ROC AUC on that split: XGBoost EE 0.652, FI 0.679, ES 0.649, NL 0.644; scorecard EE 0.621, FI 0.590, ES 0.570, NL 0.539.
+
+On this later vintage, Interest has almost no univariate ranking power (test AUC 0.499), which hurts both models relative to the earlier README window. The scorecard remains well behind XGBoost: the black-box model still ranks borrowers more accurately, while the scorecard buys a points table (`models/metrics/pd_scorecard_points.csv`).
+
 **LGD (CatBoost)**
 
 | MAE | Baseline MAE (train mean) | RMSE | R² | Spearman | Pearson |
@@ -64,6 +79,7 @@ Country and the closely linked application language are strong PD features. Span
 * **[FastAPI](https://fastapi.tiangolo.com/)**: serves the PD pipeline as a REST API.
 * **[uv](https://github.com/astral-sh/uv)**: dependency management.
 * **XGBoost and CatBoost**: the PD and LGD models.
+* **[OptBinning](https://github.com/guillermo-navas-palencia/optbinning)**: interpretable PD scorecard challenger (`BinningProcess` + logistic `Scorecard`).
 
 ## Setup
 
@@ -71,7 +87,7 @@ Country and the closely linked application language are strong PD features. Span
     ```bash
     uv sync --extra dev
     ```
-2. Download the Bondora loan dataset from [Bondora public reports](https://www.bondora.com/en/public-reports) and save it as `data/raw_data/LoanData.csv` (`;`-separated).
+2. Download the Bondora loan dataset from [Bondora public reports](https://www.bondora.com/en/public-reports) (or `https://www.bondora.com/marketing/media/LoanData.zip`) and save it as `data/raw_data/LoanData.csv`. The loader accepts both `;` and `,` separators.
 3. (Optional) Start the Prefect UI with `uv run prefect server start`, then open http://localhost:4200.
 
 ## Running pipelines
@@ -83,6 +99,9 @@ uv run src/main.py project=pd_model project.pipeline=training
 # PD: smoke-test the saved inference pipeline on raw rows
 uv run src/main.py project=pd_model project.pipeline=inference
 
+# PD challenger: OptBinning scorecard on the same application-time features and out-of-time split
+uv run src/main.py project=pd_model project.pipeline=scorecard
+
 # LGD: realised-LGD target, out-of-time split, CatBoost, evaluate
 uv run src/main.py project=lgd_model project.pipeline=training
 ```
@@ -93,6 +112,10 @@ Outputs:
 * `models/inference_pipeline.joblib`: fitted preprocessing plus the PD model (this is what the API serves)
 * `models/xgboost_model.joblib`, `models/catboost_regression_model.joblib`: the bare models
 * `models/metrics/pd_metrics.json`, `models/metrics/lgd_metrics.json`: out-of-time test metrics
+* `models/metrics/pd_scorecard_metrics.json`: scorecard challenger metrics (AUC, Gini, KS, Brier, AUC per country)
+* `models/metrics/pd_scorecard_points.csv`: scorecard points table
+* `models/metrics/pd_xgboost_rerun_metrics.json`: XGBoost metrics on the same later snapshot used for the scorecard comparison
+* `models/metrics/pd_model_comparison.json`: XGBoost vs scorecard on the out-of-time test set
 * `presentation/pd_evaluation.png`: ROC and calibration on the test set
 * `models/interpretability/`: XGBoost feature importance and SHAP summary plots
 * MLflow runs: `uv run mlflow ui --backend-store-uri sqlite:///mlflow.db`
@@ -120,6 +143,7 @@ The tests use small synthetic data and cover these behaviours:
 * preprocessing state is learned only at fit time
 * the column layout of API requests
 * the realised-LGD target and the leakage-free LGD feature set
+* the OptBinning scorecard challenger (same application-time features, out-of-time split, monotonic trends, points table)
 
 Pre-commit hooks (ruff, mypy) are configured in `.pre-commit-config.yaml`. Enable them with `uv run pre-commit install`.
 
@@ -130,6 +154,6 @@ Pre-commit hooks (ruff, mypy) are configured in `.pre-commit-config.yaml`. Enabl
 1. **Feature expansion**: add variables such as occupation, and build features for non-linear effects.
 2. **Model registry**: use the MLflow model registry for versioning and promotion, instead of joblib files.
 3. **CI/CD**: run the tests and a Docker build in GitHub Actions.
-4. **Monotonic constraints**: constrain features where the direction of risk is known, for example income.
+4. **Monotonic constraints**: the scorecard challenger already applies monotonic binning trends where the risk direction is known. The XGBoost PD model is still unconstrained.
 5. **LGD workout modelling**: model recoveries over time instead of excluding defaults with short workout periods.
 6. **Natural-language explanations**: turn SHAP output into explanations for non-technical stakeholders.
