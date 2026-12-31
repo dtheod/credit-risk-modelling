@@ -50,6 +50,8 @@ Bondora's `LossGivenDefault` column is **not** used as the target. It is filled 
 
 It is computed over defaults with at least 24 months between the default date and the snapshot, so that recoveries are largely complete. Features are limited to application data plus exposure at default (`EAD1`, `EAD2`, months on book at default). Balances, recovery stage, servicing costs and late-payment categories are measured at the snapshot date, and including them would leak the outcome.
 
+A two-stage challenger sits next to the CatBoost LGD model. It estimates `P(LGD=0)`, `P(LGD=1)` and the interior mean with the same features, leakage rules, 24-month workout window and out-of-time split, then combines them into an expected LGD. The CatBoost model remains the default LGD pipeline.
+
 ### Fair lending
 **Gender is excluded** from both models. EU and US fair-lending rules restrict its use in credit decisions. **Age is still a feature.** Several jurisdictions allow age in empirically derived scoring systems under conditions, so check local rules before using this model for real lending decisions.
 
@@ -71,7 +73,7 @@ Country and the closely linked application language are strong PD features. Span
     ```bash
     uv sync --extra dev
     ```
-2. Download the Bondora loan dataset from [Bondora public reports](https://www.bondora.com/en/public-reports) and save it as `data/raw_data/LoanData.csv` (`;`-separated).
+2. Download the Bondora loan dataset from [Bondora public reports](https://www.bondora.com/en/public-reports) and save it as `data/raw_data/LoanData.csv`. Older dumps are `;`-separated; the file published from 2024 onward is comma-separated. The loader accepts both.
 3. (Optional) Start the Prefect UI with `uv run prefect server start`, then open http://localhost:4200.
 
 ## Running pipelines
@@ -85,6 +87,12 @@ uv run src/main.py project=pd_model project.pipeline=inference
 
 # LGD: realised-LGD target, out-of-time split, CatBoost, evaluate
 uv run src/main.py project=lgd_model project.pipeline=training
+
+# LGD challenger: two-stage zero-one inflated model on the same features and split
+uv run src/main.py project=lgd_model project.pipeline=challenger
+
+# Retrain CatBoost and the challenger on the same split and write the comparison
+uv run src/main.py project=lgd_model project.pipeline=comparison
 ```
 
 `project=pd_model project.pipeline=training` is the default, so plain `uv run src/main.py` trains the PD model. Hydra lets you override any value in `config/`, for example `data.raw_data=./data/other.csv`.
@@ -93,6 +101,8 @@ Outputs:
 * `models/inference_pipeline.joblib`: fitted preprocessing plus the PD model (this is what the API serves)
 * `models/xgboost_model.joblib`, `models/catboost_regression_model.joblib`: the bare models
 * `models/metrics/pd_metrics.json`, `models/metrics/lgd_metrics.json`: out-of-time test metrics
+* `models/metrics/lgd_challenger_metrics.json`, `models/metrics/lgd_comparison.json`: two-stage LGD challenger and the CatBoost comparison
+* `presentation/lgd_comparison.png`: realised vs predicted LGD histogram and calibration by decile
 * `presentation/pd_evaluation.png`: ROC and calibration on the test set
 * `models/interpretability/`: XGBoost feature importance and SHAP summary plots
 * MLflow runs: `uv run mlflow ui --backend-store-uri sqlite:///mlflow.db`
@@ -120,6 +130,7 @@ The tests use small synthetic data and cover these behaviours:
 * preprocessing state is learned only at fit time
 * the column layout of API requests
 * the realised-LGD target and the leakage-free LGD feature set
+* the two-stage LGD regime split, mixture mean and comparison metrics
 
 Pre-commit hooks (ruff, mypy) are configured in `.pre-commit-config.yaml`. Enable them with `uv run pre-commit install`.
 

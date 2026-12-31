@@ -1,0 +1,11 @@
+{
+  "test_mae": 0.2692,
+  "test_rmse": 0.3061,
+  "test_r2": -0.0533,
+  "test_spearman": 0.3857,
+  "test_pearson": 0.3508,
+  "test_baseline_mae": 0.2834,
+  "test_mean_lgd": 0.7439,
+  "test_mean_predicted_lgd": 0.624,
+  "test_n": 8435
+}

@@ -14,3 +14,9 @@ artifacts:
   pd_metrics: ./models/metrics/pd_metrics.json
   pd_evaluation_plot: ./presentation/pd_evaluation.png
   lgd_metrics: ./models/metrics/lgd_metrics.json
+  lgd_challenger_model: ./models/lgd_two_stage_model.joblib
+  lgd_challenger_metrics: ./models/metrics/lgd_challenger_metrics.json
+  lgd_catboost_rerun_metrics: ./models/metrics/lgd_catboost_rerun_metrics.json
+  lgd_comparison: ./models/metrics/lgd_comparison.json
+  lgd_calibration: ./models/metrics/lgd_calibration_by_decile.csv
+  lgd_comparison_plot: ./presentation/lgd_comparison.png
