@@ -1,0 +1,273 @@
+{
+  "snapshot_date": "2024-08-21",
+  "split_cutoff": "2022-01-14",
+  "train_mean_lgd": 0.6516,
+  "catboost": {
+    "test_mae": 0.2692,
+    "test_rmse": 0.3061,
+    "test_r2": -0.0533,
+    "test_spearman": 0.3857,
+    "test_pearson": 0.3508,
+    "test_baseline_mae": 0.2834,
+    "test_mean_lgd": 0.7439,
+    "test_mean_predicted_lgd": 0.624,
+    "test_n": 8435,
+    "calibration_by_decile": [
+      {
+        "decile": 1,
+        "n": 844,
+        "mean_predicted": 0.3931,
+        "mean_realised": 0.5809,
+        "mae": 0.3479
+      },
+      {
+        "decile": 2,
+        "n": 843,
+        "mean_predicted": 0.476,
+        "mean_realised": 0.6171,
+        "mae": 0.3221
+      },
+      {
+        "decile": 3,
+        "n": 844,
+        "mean_predicted": 0.5212,
+        "mean_realised": 0.6569,
+        "mae": 0.319
+      },
+      {
+        "decile": 4,
+        "n": 843,
+        "mean_predicted": 0.5576,
+        "mean_realised": 0.704,
+        "mae": 0.2937
+      },
+      {
+        "decile": 5,
+        "n": 844,
+        "mean_predicted": 0.5913,
+        "mean_realised": 0.7333,
+        "mae": 0.2842
+      },
+      {
+        "decile": 6,
+        "n": 843,
+        "mean_predicted": 0.6291,
+        "mean_realised": 0.7467,
+        "mae": 0.2687
+      },
+      {
+        "decile": 7,
+        "n": 843,
+        "mean_predicted": 0.6795,
+        "mean_realised": 0.7751,
+        "mae": 0.2503
+      },
+      {
+        "decile": 8,
+        "n": 844,
+        "mean_predicted": 0.7357,
+        "mean_realised": 0.8264,
+        "mae": 0.2447
+      },
+      {
+        "decile": 9,
+        "n": 843,
+        "mean_predicted": 0.79,
+        "mean_realised": 0.8814,
+        "mae": 0.2128
+      },
+      {
+        "decile": 10,
+        "n": 844,
+        "mean_predicted": 0.8667,
+        "mean_realised": 0.9172,
+        "mae": 0.149
+      }
+    ],
+    "distribution": {
+      "realised_share_exact_0": 0.0117,
+      "realised_share_exact_1": 0.3111,
+      "realised_share_near_0": 0.0154,
+      "realised_share_near_1": 0.4023,
+      "predicted_share_exact_0": 0.0,
+      "predicted_share_exact_1": 0.0005,
+      "predicted_share_near_0": 0.0,
+      "predicted_share_near_1": 0.0041,
+      "near_threshold": 0.05,
+      "histogram_bins": [
+        0.0,
+        0.1,
+        0.2,
+        0.3,
+        0.4,
+        0.5,
+        0.6,
+        0.7,
+        0.8,
+        0.9,
+        1.0
+      ],
+      "realised_histogram": [
+        179,
+        412,
+        795,
+        300,
+        232,
+        294,
+        443,
+        1317,
+        583,
+        3880
+      ],
+      "predicted_histogram": [
+        1,
+        6,
+        40,
+        327,
+        1293,
+        2355,
+        1774,
+        1550,
+        931,
+        158
+      ]
+    }
+  },
+  "two_stage": {
+    "test_mae": 0.2567,
+    "test_rmse": 0.2915,
+    "test_r2": 0.0451,
+    "test_spearman": 0.3802,
+    "test_pearson": 0.3434,
+    "test_baseline_mae": 0.2834,
+    "test_mean_lgd": 0.7439,
+    "test_mean_predicted_lgd": 0.6641,
+    "test_n": 8435,
+    "calibration_by_decile": [
+      {
+        "decile": 1,
+        "n": 844,
+        "mean_predicted": 0.4832,
+        "mean_realised": 0.5941,
+        "mae": 0.3361
+      },
+      {
+        "decile": 2,
+        "n": 843,
+        "mean_predicted": 0.5423,
+        "mean_realised": 0.6293,
+        "mae": 0.312
+      },
+      {
+        "decile": 3,
+        "n": 844,
+        "mean_predicted": 0.5787,
+        "mean_realised": 0.6597,
+        "mae": 0.2935
+      },
+      {
+        "decile": 4,
+        "n": 843,
+        "mean_predicted": 0.6093,
+        "mean_realised": 0.6802,
+        "mae": 0.276
+      },
+      {
+        "decile": 5,
+        "n": 844,
+        "mean_predicted": 0.6386,
+        "mean_realised": 0.7269,
+        "mae": 0.2625
+      },
+      {
+        "decile": 6,
+        "n": 843,
+        "mean_predicted": 0.6712,
+        "mean_realised": 0.7522,
+        "mae": 0.253
+      },
+      {
+        "decile": 7,
+        "n": 843,
+        "mean_predicted": 0.7085,
+        "mean_realised": 0.7684,
+        "mae": 0.2407
+      },
+      {
+        "decile": 8,
+        "n": 844,
+        "mean_predicted": 0.7533,
+        "mean_realised": 0.8256,
+        "mae": 0.2288
+      },
+      {
+        "decile": 9,
+        "n": 843,
+        "mean_predicted": 0.797,
+        "mean_realised": 0.8875,
+        "mae": 0.207
+      },
+      {
+        "decile": 10,
+        "n": 844,
+        "mean_predicted": 0.8586,
+        "mean_realised": 0.915,
+        "mae": 0.1571
+      }
+    ],
+    "distribution": {
+      "realised_share_exact_0": 0.0117,
+      "realised_share_exact_1": 0.3111,
+      "realised_share_near_0": 0.0154,
+      "realised_share_near_1": 0.4023,
+      "predicted_share_exact_0": 0.0,
+      "predicted_share_exact_1": 0.0,
+      "predicted_share_near_0": 0.0,
+      "predicted_share_near_1": 0.0006,
+      "near_threshold": 0.05,
+      "histogram_bins": [
+        0.0,
+        0.1,
+        0.2,
+        0.3,
+        0.4,
+        0.5,
+        0.6,
+        0.7,
+        0.8,
+        0.9,
+        1.0
+      ],
+      "realised_histogram": [
+        179,
+        412,
+        795,
+        300,
+        232,
+        294,
+        443,
+        1317,
+        583,
+        3880
+      ],
+      "predicted_histogram": [
+        0,
+        0,
+        0,
+        11,
+        529,
+        2149,
+        2624,
+        1893,
+        1087,
+        142
+      ],
+      "mean_p_full_recovery": 0.0123,
+      "mean_p_partial": 0.828,
+      "mean_p_total_loss": 0.1597,
+      "map_share_full_recovery": 0.0,
+      "map_share_partial": 0.9519,
+      "map_share_total_loss": 0.0481
+    }
+  }
+}
